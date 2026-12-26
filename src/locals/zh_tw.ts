@@ -88,6 +88,7 @@ export default {
       errors: '次錯誤',
       save: '保存',
       saveSuccess: '保存成功',
+      clearSecret: '儲存時清除此憑證',
     },
     fileView: {
       code: '取件碼',

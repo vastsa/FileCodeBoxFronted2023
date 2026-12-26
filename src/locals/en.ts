@@ -88,6 +88,7 @@ export default {
       errors: 'Errors',
       save: 'Save',
       saveSuccess: 'Save Successful',
+      clearSecret: 'Clear this credential on save',
     },
     fileView: {
       code: 'Retrieval Code',

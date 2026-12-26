@@ -88,6 +88,7 @@ export default {
       errors: 'Errores',
       save: 'Guardar',
       saveSuccess: 'Guardado exitosamente',
+      clearSecret: 'Eliminar esta credencial al guardar',
     },
     fileView: {
       code: 'Código de recogida',

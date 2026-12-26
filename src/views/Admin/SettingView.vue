@@ -87,8 +87,13 @@
       <el-form-item size="large" label="S3 AccessKeyId">
         <el-input v-model="config.s3_access_key_id" />
       </el-form-item>
-      <el-form-item size="large" label="S3 SecretAccessKey">
-        <el-input v-model="config.s3_secret_access_key" />
+      <el-form-item v-for="key in ['s3_secret_access_key', 'aws_session_token']" :key="key"
+        size="large" :label="key === 's3_secret_access_key' ? 'S3 SecretAccessKey' : 'AWS Session Token'">
+        <el-input v-model="config[key]" type="password" autocomplete="new-password"
+          :disabled="config[`clear_${key}`]" :placeholder="config[`has_${key}`] ? '••••••••' : ''" />
+        <el-checkbox v-if="config[`has_${key}`]" v-model="config[`clear_${key}`]" @change="config[key] = ''">
+          {{ t('admin.settings.clearSecret') }}
+        </el-checkbox>
       </el-form-item>
       <el-form-item size="large" label="S3 BucketName">
         <el-input v-model="config.s3_bucket_name" />
@@ -104,9 +109,6 @@
       </el-form-item>
 	  <el-form-item size="large" label="S3 Signature Version">
         <el-input v-model="config.s3_signature_version" />
-      </el-form-item>
-      <el-form-item size="large" label="Aws Session Token">
-        <el-input v-model="config.aws_session_token" />
       </el-form-item>
     </div>
     <el-form-item size="large" :label="t('admin.settings.uploadlimit')">
@@ -180,22 +182,37 @@ const config:any = ref({
   error_minute: 1,
   error_count: 1,
 });
+let baseline: Record<string, string> | undefined
+function syncConfig(data: any) {
+  const next = normalizeConfig(data)
+  for (const key of ['s3_secret_access_key', 'aws_session_token', 'webdav_password', 'onedrive_password']) {
+    next[`has_${key}`] = Boolean(next[`has_${key}`] || next[key])
+    next[`clear_${key}`] = false
+    next[key] = ''
+  }
+  config.value = { ...config.value, ...next, admin_token: '' }
+  baseline = Object.fromEntries(Object.entries(config.value).map(([k, v]) => [k, JSON.stringify(v)]))
+}
 const refreshData = ()=>{
   request({
     url: '/admin/config/get',
     method: 'get'
   }).then((res: any) => {
-    config.value = { ...config.value, ...normalizeConfig(res.detail) };
+    if (res.code === 200 && res.detail?.file_storage) syncConfig(res.detail)
   });
 }
 refreshData();
 const submitSave = () => {
+  if (!baseline) return
+  const patch = Object.fromEntries(Object.entries(config.value).filter(([k, v]) => JSON.stringify(v) !== baseline?.[k]))
+  if (!Object.keys(patch).length) return
   request({
     url: '/admin/config/update',
     method: 'patch',
-    data: config.value
+    data: patch
   }).then((res: any) => {
     if (res.code == 200) {
+      syncConfig(res.detail?.file_storage ? res.detail : config.value)
       ElMessage.success(t('admin.settings.saveSuccess'));
     } else {
       ElMessage.error(res.message);
